@@ -2,6 +2,7 @@ import express, { type Express } from "express";
 import type { TokenService } from "./lib/security.js";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler.js";
 import { createAuthRouter } from "./routes/auth.routes.js";
+import { createBookingRouter } from "./routes/booking.routes.js";
 import { createEventRouter } from "./routes/event.routes.js";
 import { healthRouter } from "./routes/health.routes.js";
 import type { AuthService } from "./services/auth.service.js";
@@ -34,6 +35,10 @@ export function createApp(deps: AppDependencies = {}): Express {
       "/api/events",
       createEventRouter(deps.eventService, deps.tokenService, deps.bookingService),
     );
+  }
+
+  if (deps.bookingService && deps.tokenService) {
+    app.use("/api/bookings", createBookingRouter(deps.bookingService, deps.tokenService));
   }
 
   app.use(notFoundHandler);

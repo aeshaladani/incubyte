@@ -176,4 +176,60 @@ describe.skipIf(!testDbUrl)("PostgreSQL Booking Concurrency & Persistence Integr
     const bookingCount = await prisma.booking.count({ where: { eventId } });
     expect(bookingCount).toBe(1);
   });
+
+  it("cancels booking atomically under concurrent cancel requests and restores seats once", async () => {
+    const admin = await prisma.user.create({
+      data: {
+        name: "Admin",
+        email: "admin-cancel@example.com",
+        passwordHash: "hash",
+        role: "ADMIN",
+      },
+    });
+    const user = await prisma.user.create({
+      data: {
+        name: "Canceller",
+        email: "canceller@example.com",
+        passwordHash: "hash",
+        role: "USER",
+      },
+    });
+    const adminToken = tokenService.sign({ sub: admin.id, role: "ADMIN" });
+    const userToken = tokenService.sign({ sub: user.id, role: "USER" });
+
+    const createRes = await request(app)
+      .post("/api/events")
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({
+        code: "CANCEL-DB",
+        name: "Cancelable Concert",
+        venue: "Main",
+        category: "CONCERT",
+        startsAt: new Date(Date.now() + 86_400_000).toISOString(),
+        priceCents: 2500,
+        seatsAvailable: 10,
+      });
+    const eventId = (createRes.body as { event: { id: string } }).event.id;
+
+    const bookRes = await request(app)
+      .post(`/api/events/${eventId}/book`)
+      .set("Authorization", `Bearer ${userToken}`)
+      .send({ tickets: 4 });
+    const bookingId = (bookRes.body as { booking: { id: string } }).booking.id;
+
+    const [cancelA, cancelB] = await Promise.all([
+      request(app)
+        .post(`/api/bookings/${bookingId}/cancel`)
+        .set("Authorization", `Bearer ${userToken}`),
+      request(app)
+        .post(`/api/bookings/${bookingId}/cancel`)
+        .set("Authorization", `Bearer ${userToken}`),
+    ]);
+
+    const statuses = [cancelA.status, cancelB.status].sort((a, b) => a - b);
+    expect(statuses).toEqual([200, 409]);
+
+    const dbEvent = await prisma.event.findUniqueOrThrow({ where: { id: eventId } });
+    expect(dbEvent.seatsAvailable).toBe(10);
+  });
 });

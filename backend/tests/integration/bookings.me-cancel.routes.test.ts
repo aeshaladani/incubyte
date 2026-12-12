@@ -62,7 +62,7 @@ describe("My Bookings & Cancel API (/api/bookings)", () => {
       .get("/api/bookings/me")
       .set("Authorization", `Bearer ${user1Token}`);
     expect(meRes.status).toBe(200);
-    const meBookings = (meRes.body as { bookings: Array<{ id: string; event: { code: string } }> })
+    const meBookings = (meRes.body as { bookings: { id: string; event: { code: string } }[] })
       .bookings;
     expect(meBookings.map((b) => b.id)).toEqual([secondId, firstId]);
     expect(meBookings[0]?.event.code).toBe("OPERA-1");

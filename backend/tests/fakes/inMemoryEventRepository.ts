@@ -56,6 +56,23 @@ export class InMemoryEventRepository implements EventRepository {
     return Promise.resolve({ ...found });
   }
 
+  findAnyById(id: string): EventRecord | null {
+    const found = this.events.get(id);
+    return found ? { ...found } : null;
+  }
+
+  restoreSeats(eventId: string, seats: number, updatedAt: Date): void {
+    const existing = this.events.get(eventId);
+    if (!existing) {
+      return;
+    }
+    this.events.set(eventId, {
+      ...existing,
+      seatsAvailable: existing.seatsAvailable + seats,
+      updatedAt: new Date(updatedAt.getTime()),
+    });
+  }
+
   findByCode(code: string): Promise<EventRecord | null> {
     const normalized = code.trim().toUpperCase();
     for (const event of this.events.values()) {
