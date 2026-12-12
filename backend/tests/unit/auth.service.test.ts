@@ -9,12 +9,12 @@ import { AuthService } from "../../src/services/auth.service.js";
 import { InMemoryUserRepository } from "../fakes/inMemoryUserRepository.js";
 
 class FakePasswordHasher implements PasswordHasher {
-  async hash(plain: string): Promise<string> {
-    return `hashed:${plain}`;
+  hash(plain: string): Promise<string> {
+    return Promise.resolve(`hashed:${plain}`);
   }
 
-  async verify(plain: string, passwordHash: string): Promise<boolean> {
-    return passwordHash === `hashed:${plain}`;
+  verify(plain: string, passwordHash: string): Promise<boolean> {
+    return Promise.resolve(passwordHash === `hashed:${plain}`);
   }
 }
 

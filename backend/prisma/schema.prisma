@@ -1,6 +1,3 @@
-// Minimal Prisma configuration for Slice 1.
-// Domain models (User, Event, Booking) will be added in their respective slices.
-
 generator client {
   provider = "prisma-client-js"
 }
@@ -8,4 +5,18 @@ generator client {
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+model User {
+  id           String   @id @default(uuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(USER)
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
 }

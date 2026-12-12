@@ -9,19 +9,19 @@ import type {
 export class InMemoryUserRepository implements UserRepository {
   private readonly users = new Map<string, UserRecord>();
 
-  async findByEmail(email: string): Promise<UserRecord | null> {
+  findByEmail(email: string): Promise<UserRecord | null> {
     const normalized = email.trim().toLowerCase();
     for (const user of this.users.values()) {
       if (user.email === normalized) {
-        return { ...user };
+        return Promise.resolve({ ...user });
       }
     }
-    return null;
+    return Promise.resolve(null);
   }
 
-  async findById(id: string): Promise<UserRecord | null> {
+  findById(id: string): Promise<UserRecord | null> {
     const found = this.users.get(id);
-    return found ? { ...found } : null;
+    return Promise.resolve(found ? { ...found } : null);
   }
 
   async create(input: CreateUserInput): Promise<UserRecord> {
