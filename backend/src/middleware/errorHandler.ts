@@ -14,6 +14,12 @@ function isMalformedJsonError(err: unknown): boolean {
   return err instanceof SyntaxError && "status" in err && err.status === 400 && "body" in err;
 }
 
+function isPayloadTooLargeError(err: unknown): boolean {
+  return (
+    typeof err === "object" && err !== null && "type" in err && err.type === "entity.too.large"
+  );
+}
+
 function formatErrorBody(code: string, message: string, details?: unknown): ErrorResponseBody {
   if (details !== undefined) {
     return { error: { code, message, details } };
@@ -50,6 +56,11 @@ export function errorHandler(
       message: issue.message,
     }));
     res.status(400).json(formatErrorBody("VALIDATION_ERROR", "Validation failed", details));
+    return;
+  }
+
+  if (isPayloadTooLargeError(err)) {
+    res.status(413).json(formatErrorBody("PAYLOAD_TOO_LARGE", "Request body exceeds size limit"));
     return;
   }
 

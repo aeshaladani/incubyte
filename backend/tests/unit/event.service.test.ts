@@ -177,6 +177,16 @@ describe("EventService", () => {
     await expect(service.updateEvent(first.id, { code: "code-b" })).rejects.toThrow(
       DuplicateCodeError,
     );
+
+    // Updating startsAt to a past/current time is rejected
+    await expect(
+      service.updateEvent(first.id, { startsAt: new Date("2026-06-01T12:00:00.000Z") }),
+    ).rejects.toThrow(ValidationError);
+
+    // Invalid seat additions (0, negative, decimal) are rejected at the service boundary
+    for (const badSeats of [0, -5, 1.5]) {
+      await expect(service.addSeats(first.id, badSeats)).rejects.toThrow(ValidationError);
+    }
   });
 
   it("soft deletes an event and throws NotFoundError on subsequent get, update, or delete", async () => {

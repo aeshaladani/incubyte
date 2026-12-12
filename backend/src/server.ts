@@ -30,7 +30,13 @@ const authService = new AuthService(userRepo, passwordHasher, tokenService);
 const eventService = new EventService(eventRepo, clock);
 const bookingService = new BookingService(bookingRepo, clock);
 
-const app = createApp({ authService, eventService, bookingService, tokenService });
+const app = createApp({
+  authService,
+  eventService,
+  bookingService,
+  tokenService,
+  corsOrigins: config.corsOrigins,
+});
 
 app.listen(config.port, () => {
   console.log(`Server listening on port ${String(config.port)} (${config.nodeEnv})`);

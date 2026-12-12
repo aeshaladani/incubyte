@@ -1,7 +1,8 @@
 import type { Request, Response } from "express";
-import { NotFoundError, UnauthorizedError } from "../domain/errors.js";
+import { UnauthorizedError } from "../domain/errors.js";
 import type { BookingService } from "../services/booking.service.js";
 import { bookTicketsSchema } from "../validation/booking.validation.js";
+import { requireParamId } from "./params.js";
 
 export class BookingController {
   private readonly bookingService: BookingService;
@@ -15,11 +16,7 @@ export class BookingController {
       throw new UnauthorizedError("Authentication required");
     }
 
-    const eventId = req.params.id;
-    if (typeof eventId !== "string" || eventId.trim().length === 0) {
-      throw new NotFoundError("Event not found");
-    }
-
+    const eventId = requireParamId(req, "Event");
     const { tickets } = bookTicketsSchema.parse(req.body);
     const booking = await this.bookingService.bookTickets({
       userId: req.user.id,
@@ -44,11 +41,7 @@ export class BookingController {
       throw new UnauthorizedError("Authentication required");
     }
 
-    const bookingId = req.params.id;
-    if (typeof bookingId !== "string" || bookingId.trim().length === 0) {
-      throw new NotFoundError("Booking not found");
-    }
-
+    const bookingId = requireParamId(req, "Booking");
     const booking = await this.bookingService.cancelBooking(req.user.id, bookingId);
     res.status(200).json({ booking });
   };

@@ -2,7 +2,7 @@
 
 Full-stack Event Ticket Booking System built with TypeScript, Express, Prisma, PostgreSQL, and React following practical TDD.
 
-> **Status:** Batch 1 Complete (Slices 1–6) — Monorepo skeleton, domain error handling, `Clock` abstraction, Zod config, JWT authentication & role guards, admin seed script, Events CRUD with soft delete & case-insensitive unique event codes, combinable event search & pagination, seat additions, and transaction-atomic ticket booking with concurrency protection.
+> **Status:** Backend Complete (Slices 1–8) — Monorepo skeleton, domain error handling, `Clock` abstraction, Zod config, JWT authentication & role guards, admin seed script, Events CRUD with soft delete & case-insensitive unique event codes, combinable event search & pagination, seat additions, transaction-atomic ticket booking & cancellation with concurrency protection, and security hardening (Helmet, CORS allowlist, auth rate limiting, payload size limit).
 
 ## Repository Layout
 
@@ -40,7 +40,7 @@ Full-stack Event Ticket Booking System built with TypeScript, Express, Prisma, P
    npm --workspace=backend run seed:admin
    ```
 
-## Implemented Backend Endpoints (Slices 1–6)
+## Implemented Backend Endpoints (Slices 1–8)
 
 - `GET /api/health` — Liveness probe (`200 { "status": "ok" }`)
 - `POST /api/auth/register` — Register a `USER` account (returns user without password hash + JWT)
@@ -53,6 +53,8 @@ Full-stack Event Ticket Booking System built with TypeScript, Express, Prisma, P
 - `DELETE /api/events/:id` _(ADMIN)_ — Soft-delete an event while preserving existing bookings
 - `POST /api/events/:id/add-seats` _(ADMIN)_ — Add positive whole-number seats to an event
 - `POST /api/events/:id/book` _(Auth)_ — Atomically reserve seats and create a `CONFIRMED` booking with snapshot pricing
+- `GET /api/bookings/me` _(Auth)_ — View the logged-in user's bookings with event summaries, newest first
+- `POST /api/bookings/:id/cancel` _(Auth)_ — Atomically cancel own `CONFIRMED` booking before event start and restore seats
 
 ## Available Scripts
 
