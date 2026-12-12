@@ -44,6 +44,7 @@ describe("Domain Errors", () => {
   it("maps ConflictError and its domain subclasses to 409", () => {
     const conflict = new ConflictError("Generic conflict");
     const duplicate = new DuplicateCodeError("ROCK-2026");
+    const duplicateDefault = new DuplicateCodeError();
     const soldOut = new SoldOutError();
     const started = new EventStartedError();
     const cancelled = new AlreadyCancelledError();
@@ -59,6 +60,7 @@ describe("Domain Errors", () => {
 
     expect(duplicate.code).toBe("DUPLICATE_EVENT_CODE");
     expect(duplicate.message).toContain("ROCK-2026");
+    expect(duplicateDefault.message).toBe("Event code already exists");
     expect(soldOut.code).toBe("SOLD_OUT");
     expect(started.code).toBe("EVENT_STARTED");
     expect(cancelled.code).toBe("ALREADY_CANCELLED");

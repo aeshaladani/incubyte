@@ -72,6 +72,17 @@ describe("loadConfig", () => {
     ).toThrow(/NODE_ENV/);
   });
 
+  it("treats empty ADMIN_EMAIL and ADMIN_PASSWORD strings as omitted", () => {
+    const config = loadConfig({
+      ...validBaseEnv,
+      ADMIN_EMAIL: "",
+      ADMIN_PASSWORD: "",
+    });
+
+    expect(config.adminEmail).toBeUndefined();
+    expect(config.adminPassword).toBeUndefined();
+  });
+
   it("rejects blank CORS_ORIGIN and malformed ADMIN_EMAIL", () => {
     expect(() =>
       loadConfig({
