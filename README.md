@@ -2,7 +2,7 @@
 
 Full-stack Event Ticket Booking System built following strict Red-Green-Refactor TDD.
 
-> **Status:** Slice 1 (Repo Skeleton) — monorepo workspaces, TypeScript, ESLint/Prettier, Docker Compose Postgres definitions, minimal Prisma setup, `GET /api/health`, and GitHub Actions CI.
+> **Status:** Slice 2 — Monorepo skeleton, `GET /api/health`, domain error hierarchy, standard `{ error: { code, message, details? } }` middleware, `Clock` abstraction, and Zod-validated environment configuration.
 
 ## Repository Layout
 
