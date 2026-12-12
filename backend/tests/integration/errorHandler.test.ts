@@ -52,6 +52,9 @@ function createErrorTestApp() {
   app.get("/test/unexpected", () => {
     throw new Error("Sensitive database connection string leak");
   });
+  app.get("/test/non-error-throw", (_req, _res, next) => {
+    next("raw-string-error");
+  });
 
   app.use(notFoundHandler);
   app.use(errorHandler);
@@ -115,13 +118,13 @@ describe("Error-handling middleware", () => {
     const res = await request(app).get("/test/zod");
 
     expect(res.status).toBe(400);
-    expect(res.body).toMatchObject({
+    expect(res.body).toEqual({
       error: {
         code: "VALIDATION_ERROR",
         message: "Validation failed",
+        details: [expect.objectContaining({ path: "tickets" })],
       },
     });
-    expect(res.body.error.details).toEqual([expect.objectContaining({ path: "tickets" })]);
   });
 
   it("maps malformed JSON request bodies to 400 INVALID_JSON", async () => {
@@ -155,6 +158,15 @@ describe("Error-handling middleware", () => {
       },
     });
     expect(JSON.stringify(res.body)).not.toContain("Sensitive database");
+
+    const nonErrorRes = await request(app).get("/test/non-error-throw");
+    expect(nonErrorRes.status).toBe(500);
+    expect(nonErrorRes.body).toEqual({
+      error: {
+        code: "INTERNAL_SERVER_ERROR",
+        message: "An unexpected error occurred",
+      },
+    });
     errorSpy.mockRestore();
   });
 

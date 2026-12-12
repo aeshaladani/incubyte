@@ -1,11 +1,15 @@
+import { loadConfig } from "./config/env.js";
 import { createApp } from "./app.js";
 
-const DEFAULT_PORT = 3000;
-const parsedPort = Number(process.env.PORT);
-const port = Number.isInteger(parsedPort) && parsedPort > 0 ? parsedPort : DEFAULT_PORT;
+try {
+  process.loadEnvFile();
+} catch {
+  // .env file is optional when environment variables are provided by the host.
+}
 
+const config = loadConfig();
 const app = createApp();
 
-app.listen(port, () => {
-  console.log(`Server listening on port ${String(port)}`);
+app.listen(config.port, () => {
+  console.log(`Server listening on port ${String(config.port)} (${config.nodeEnv})`);
 });
