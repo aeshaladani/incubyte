@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
 import { NotFoundError } from "../domain/errors.js";
 import type { EventService } from "../services/event.service.js";
+import { addSeatsSchema } from "../validation/booking.validation.js";
 import {
   createEventSchema,
   paginationQuerySchema,
@@ -49,6 +50,12 @@ export class EventController {
   update = async (req: Request, res: Response): Promise<void> => {
     const input = updateEventSchema.parse(req.body);
     const event = await this.eventService.updateEvent(requireEventId(req), input);
+    res.status(200).json({ event });
+  };
+
+  addSeats = async (req: Request, res: Response): Promise<void> => {
+    const { seats } = addSeatsSchema.parse(req.body);
+    const event = await this.eventService.addSeats(requireEventId(req), seats);
     res.status(200).json({ event });
   };
 

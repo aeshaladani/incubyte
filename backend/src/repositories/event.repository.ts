@@ -77,6 +77,7 @@ export interface EventRepository {
     pagination: PaginationParams,
   ): Promise<PaginatedEventsResult>;
   update(id: string, input: UpdateEventInput): Promise<EventRecord | null>;
+  addSeats(id: string, seats: number, updatedAt: Date): Promise<EventRecord | null>;
   softDelete(id: string, deletedAt: Date): Promise<boolean>;
 }
 

@@ -19,13 +19,19 @@ enum EventCategory {
   THEATRE
 }
 
+enum BookingStatus {
+  CONFIRMED
+  CANCELLED
+}
+
 model User {
-  id           String   @id @default(uuid())
+  id           String    @id @default(uuid())
   name         String
-  email        String   @unique
+  email        String    @unique
   passwordHash String
-  role         Role     @default(USER)
-  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+  role         Role      @default(USER)
+  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
+  bookings     Booking[]
 }
 
 model Event {
@@ -40,7 +46,24 @@ model Event {
   deletedAt      DateTime?     @db.Timestamptz(3)
   createdAt      DateTime      @default(now()) @db.Timestamptz(3)
   updatedAt      DateTime      @updatedAt @db.Timestamptz(3)
+  bookings       Booking[]
 
   @@index([startsAt])
   @@index([category])
+}
+
+model Booking {
+  id              String        @id @default(uuid())
+  userId          String
+  eventId         String
+  tickets         Int
+  totalPriceCents Int
+  bookedAt        DateTime      @default(now()) @db.Timestamptz(3)
+  status          BookingStatus @default(CONFIRMED)
+  cancelledAt     DateTime?     @db.Timestamptz(3)
+  user            User          @relation(fields: [userId], references: [id], onDelete: Restrict)
+  event           Event         @relation(fields: [eventId], references: [id], onDelete: Restrict)
+
+  @@index([userId])
+  @@index([eventId])
 }

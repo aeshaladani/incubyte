@@ -151,6 +151,25 @@ export class PrismaEventRepository implements EventRepository {
     }
   }
 
+  async addSeats(id: string, seats: number, updatedAt: Date): Promise<EventRecord | null> {
+    const result = await this.prisma.event.updateMany({
+      where: {
+        id,
+        deletedAt: null,
+      },
+      data: {
+        seatsAvailable: { increment: seats },
+        updatedAt,
+      },
+    });
+
+    if (result.count === 0) {
+      return null;
+    }
+
+    return this.findById(id);
+  }
+
   async softDelete(id: string, deletedAt: Date): Promise<boolean> {
     const result = await this.prisma.event.updateMany({
       where: {

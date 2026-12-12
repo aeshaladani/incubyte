@@ -155,6 +155,21 @@ export class EventService {
     return toPublicEvent(updated);
   }
 
+  async addSeats(id: string, seats: number): Promise<PublicEvent> {
+    if (!Number.isInteger(seats) || seats < 1) {
+      throw new ValidationError("seats must be a whole number of at least 1", [
+        { path: "seats", message: "seats must be a whole number >= 1" },
+      ]);
+    }
+
+    const updated = await this.eventRepo.addSeats(id, seats, this.clock.now());
+    if (!updated) {
+      throw new NotFoundError("Event not found");
+    }
+
+    return toPublicEvent(updated);
+  }
+
   async softDeleteEvent(id: string): Promise<void> {
     const deleted = await this.eventRepo.softDelete(id, this.clock.now());
     if (!deleted) {

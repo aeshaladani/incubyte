@@ -1,5 +1,10 @@
 import { randomUUID } from "node:crypto";
-import { DuplicateCodeError } from "../../src/domain/errors.js";
+import {
+  DuplicateCodeError,
+  EventStartedError,
+  NotFoundError,
+  SoldOutError,
+} from "../../src/domain/errors.js";
 import type {
   CreateEventInput,
   EventRecord,
@@ -144,6 +149,47 @@ export class InMemoryEventRepository implements EventRepository {
 
     this.events.set(id, updated);
     return Promise.resolve({ ...updated });
+  }
+
+  addSeats(id: string, seats: number, updatedAt: Date): Promise<EventRecord | null> {
+    const existing = this.events.get(id);
+    if (!existing) {
+      return Promise.resolve(null);
+    }
+    if (existing.deletedAt !== null) {
+      return Promise.resolve(null);
+    }
+
+    const updated: EventRecord = {
+      ...existing,
+      seatsAvailable: existing.seatsAvailable + seats,
+      updatedAt: new Date(updatedAt.getTime()),
+    };
+    this.events.set(id, updated);
+    return Promise.resolve({ ...updated });
+  }
+
+  reserveSeatsAtomic(eventId: string, tickets: number, now: Date): { priceCents: number } {
+    const existing = this.events.get(eventId);
+    if (!existing) {
+      throw new NotFoundError("Event not found");
+    }
+    if (existing.deletedAt !== null) {
+      throw new NotFoundError("Event not found");
+    }
+    if (existing.startsAt.getTime() <= now.getTime()) {
+      throw new EventStartedError();
+    }
+    if (existing.seatsAvailable < tickets) {
+      throw new SoldOutError();
+    }
+
+    this.events.set(eventId, {
+      ...existing,
+      seatsAvailable: existing.seatsAvailable - tickets,
+      updatedAt: new Date(now.getTime()),
+    });
+    return { priceCents: existing.priceCents };
   }
 
   softDelete(id: string, deletedAt: Date): Promise<boolean> {

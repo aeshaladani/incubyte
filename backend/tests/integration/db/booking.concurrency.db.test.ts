@@ -19,6 +19,9 @@ describe.skipIf(!testDbUrl)("PostgreSQL Booking Concurrency & Persistence Integr
   let tokenService: JwtTokenService;
 
   beforeAll(async () => {
+    if (!testDbUrl) {
+      throw new Error("TEST_DATABASE_URL is required for DB integration tests");
+    }
     prisma = new PrismaClient({
       datasources: { db: { url: testDbUrl } },
     });

@@ -1,10 +1,16 @@
 import { Router } from "express";
+import { BookingController } from "../controllers/booking.controller.js";
 import { EventController } from "../controllers/event.controller.js";
 import type { TokenService } from "../lib/security.js";
 import { authenticate, requireRole } from "../middleware/auth.js";
+import type { BookingService } from "../services/booking.service.js";
 import type { EventService } from "../services/event.service.js";
 
-export function createEventRouter(eventService: EventService, tokenService: TokenService): Router {
+export function createEventRouter(
+  eventService: EventService,
+  tokenService: TokenService,
+  bookingService?: BookingService,
+): Router {
   const router = Router();
   const controller = new EventController(eventService);
   const authGuard = authenticate(tokenService);
@@ -18,7 +24,13 @@ export function createEventRouter(eventService: EventService, tokenService: Toke
   router.get("/search", controller.search);
   router.get("/:id", controller.getById);
   router.put("/:id", adminGuard, controller.update);
+  router.post("/:id/add-seats", adminGuard, controller.addSeats);
   router.delete("/:id", adminGuard, controller.softDelete);
+
+  if (bookingService) {
+    const bookingController = new BookingController(bookingService);
+    router.post("/:id/book", bookingController.book);
+  }
 
   return router;
 }
