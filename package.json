@@ -13,7 +13,9 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
     "test:coverage": "npm --workspace=backend run test:coverage",
-    "build": "npm run build --workspaces --if-present"
+    "build": "npm run build --workspaces --if-present",
+    "migrate:deploy": "node --env-file-if-exists=.env -e \"import('node:child_process').then(m => m.execSync('npx --workspace=backend prisma migrate deploy', { stdio: 'inherit' }))\"",
+    "seed:admin": "npm --workspace=backend run seed:admin"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

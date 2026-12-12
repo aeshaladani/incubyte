@@ -1,4 +1,5 @@
 import { loadConfig } from "./config/env.js";
+import { loadEnvFiles } from "./config/loadEnv.js";
 import { createApp } from "./app.js";
 import { SystemClock } from "./lib/clock.js";
 import { createPrismaClient } from "./lib/prisma.js";
@@ -10,11 +11,7 @@ import { AuthService } from "./services/auth.service.js";
 import { BookingService } from "./services/booking.service.js";
 import { EventService } from "./services/event.service.js";
 
-try {
-  process.loadEnvFile();
-} catch {
-  // .env file is optional when environment variables are provided by the host.
-}
+loadEnvFiles();
 
 const config = loadConfig();
 const prisma = createPrismaClient();

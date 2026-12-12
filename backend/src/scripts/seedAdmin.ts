@@ -1,5 +1,6 @@
 import { pathToFileURL } from "node:url";
 import { z } from "zod";
+import { loadEnvFiles } from "../config/loadEnv.js";
 import { createPrismaClient } from "../lib/prisma.js";
 import { BcryptPasswordHasher, type PasswordHasher } from "../lib/security.js";
 import { PrismaUserRepository } from "../repositories/prismaUser.repository.js";
@@ -49,11 +50,7 @@ export async function seedAdmin({
 }
 
 async function runCli(): Promise<void> {
-  try {
-    process.loadEnvFile();
-  } catch {
-    // .env file is optional when environment variables are supplied directly.
-  }
+  loadEnvFiles();
 
   const prisma = createPrismaClient();
   try {

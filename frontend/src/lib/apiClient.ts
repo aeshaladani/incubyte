@@ -93,6 +93,14 @@ async function requestJson<T>(
       throw new ApiClientError(response.status, apiErr.code, apiErr.message, apiErr.details);
     }
 
+    if (response.status >= 502 && response.status <= 504) {
+      throw new ApiClientError(
+        response.status,
+        "SERVICE_UNAVAILABLE",
+        `Backend API unavailable (${String(response.status)}). Ensure the backend server and database are running.`,
+      );
+    }
+
     throw new ApiClientError(
       response.status,
       "HTTP_ERROR",

@@ -53,7 +53,7 @@ npm install
 ```bash
 docker compose up -d
 npm --workspace=backend run prisma:generate
-npx --workspace=backend prisma migrate deploy
+npm run migrate:deploy
 ```
 
 ### 3. Seed an Admin User
