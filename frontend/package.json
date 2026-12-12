@@ -2,11 +2,38 @@
   "name": "@kata/frontend",
   "version": "0.1.0",
   "private": true,
-  "description": "Event Ticket Booking System frontend workspace (UI slices start in Slice 9)",
+  "type": "module",
+  "description": "Event Ticket Booking System React + Vite + Tailwind SPA",
   "scripts": {
-    "lint": "node -e \"console.log('Frontend lint placeholder until Slice 9')\"",
-    "typecheck": "node -e \"console.log('Frontend typecheck placeholder until Slice 9')\"",
-    "test": "node -e \"console.log('Frontend test placeholder until Slice 9')\"",
-    "build": "node -e \"console.log('Frontend build placeholder until Slice 9')\""
+    "dev": "vite",
+    "build": "tsc -p tsconfig.json --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -p tsconfig.typecheck.json --noEmit",
+    "lint": "tsc -p tsconfig.typecheck.json --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage"
+  },
+  "dependencies": {
+    "@tanstack/react-query": "^5.108.7",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@testing-library/jest-dom": "^6.6.3",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.1",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "@vitest/coverage-v8": "^5.1.2",
+    "jsdom": "^31.2.0",
+    "msw": "^3.0.10",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
   }
 }
