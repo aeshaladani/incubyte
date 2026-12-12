@@ -4,6 +4,7 @@ import type { EventService } from "../services/event.service.js";
 import {
   createEventSchema,
   paginationQuerySchema,
+  searchEventsQuerySchema,
   updateEventSchema,
 } from "../validation/event.validation.js";
 
@@ -31,6 +32,12 @@ export class EventController {
   listUpcoming = async (req: Request, res: Response): Promise<void> => {
     const pagination = paginationQuerySchema.parse(req.query);
     const result = await this.eventService.listUpcomingEvents(pagination);
+    res.status(200).json(result);
+  };
+
+  search = async (req: Request, res: Response): Promise<void> => {
+    const { page, limit, ...filters } = searchEventsQuerySchema.parse(req.query);
+    const result = await this.eventService.searchEvents(filters, { page, limit });
     res.status(200).json(result);
   };
 

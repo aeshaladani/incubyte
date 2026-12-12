@@ -5,6 +5,7 @@ import type {
   CreateEventInput,
   EventRecord,
   EventRepository,
+  EventSearchFilters,
   PaginatedEventsResult,
   PaginationParams,
   UpdateEventInput,
@@ -57,10 +58,46 @@ export class PrismaEventRepository implements EventRepository {
   }
 
   async findUpcoming(now: Date, pagination: PaginationParams): Promise<PaginatedEventsResult> {
+    return this.searchUpcoming(now, {}, pagination);
+  }
+
+  async searchUpcoming(
+    now: Date,
+    filters: EventSearchFilters,
+    pagination: PaginationParams,
+  ): Promise<PaginatedEventsResult> {
+    const startsAtFilter: Prisma.DateTimeFilter = { gt: now };
+    if (filters.dateFrom !== undefined) {
+      startsAtFilter.gte = filters.dateFrom;
+    }
+    if (filters.dateTo !== undefined) {
+      startsAtFilter.lte = filters.dateTo;
+    }
+
     const where: Prisma.EventWhereInput = {
       deletedAt: null,
-      startsAt: { gt: now },
+      startsAt: startsAtFilter,
     };
+
+    if (filters.q !== undefined && filters.q.length > 0) {
+      where.name = { contains: filters.q, mode: "insensitive" };
+    }
+    if (filters.venue !== undefined && filters.venue.length > 0) {
+      where.venue = { contains: filters.venue, mode: "insensitive" };
+    }
+    if (filters.category !== undefined) {
+      where.category = filters.category;
+    }
+    if (filters.minPrice !== undefined || filters.maxPrice !== undefined) {
+      const priceFilter: Prisma.IntFilter = {};
+      if (filters.minPrice !== undefined) {
+        priceFilter.gte = filters.minPrice;
+      }
+      if (filters.maxPrice !== undefined) {
+        priceFilter.lte = filters.maxPrice;
+      }
+      where.priceCents = priceFilter;
+    }
 
     const [items, total] = await this.prisma.$transaction([
       this.prisma.event.findMany({

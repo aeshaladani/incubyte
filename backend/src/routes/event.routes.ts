@@ -14,6 +14,8 @@ export function createEventRouter(eventService: EventService, tokenService: Toke
 
   router.post("/", adminGuard, controller.create);
   router.get("/", controller.listUpcoming);
+  // Register /search before /:id so "search" is never interpreted as an event id.
+  router.get("/search", controller.search);
   router.get("/:id", controller.getById);
   router.put("/:id", adminGuard, controller.update);
   router.delete("/:id", adminGuard, controller.softDelete);

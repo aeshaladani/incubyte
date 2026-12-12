@@ -3,7 +3,9 @@ import type { Clock } from "../lib/clock.js";
 import {
   toPublicEvent,
   type CreateEventInput,
+  type EventRecord,
   type EventRepository,
+  type EventSearchFilters,
   type PaginationParams,
   type PublicEvent,
   type UpdateEventInput,
@@ -55,8 +57,11 @@ export class EventService {
     return toPublicEvent(created);
   }
 
-  async listUpcomingEvents(pagination: PaginationParams): Promise<PaginatedEventsResponse> {
-    const { items, total } = await this.eventRepo.findUpcoming(this.clock.now(), pagination);
+  private buildPaginatedResponse(
+    items: EventRecord[],
+    total: number,
+    pagination: PaginationParams,
+  ): PaginatedEventsResponse {
     const totalPages = total === 0 ? 0 : Math.ceil(total / pagination.limit);
 
     return {
@@ -68,6 +73,43 @@ export class EventService {
         totalPages,
       },
     };
+  }
+
+  async listUpcomingEvents(pagination: PaginationParams): Promise<PaginatedEventsResponse> {
+    const { items, total } = await this.eventRepo.findUpcoming(this.clock.now(), pagination);
+    return this.buildPaginatedResponse(items, total, pagination);
+  }
+
+  async searchEvents(
+    filters: EventSearchFilters,
+    pagination: PaginationParams,
+  ): Promise<PaginatedEventsResponse> {
+    if (
+      filters.dateFrom !== undefined &&
+      filters.dateTo !== undefined &&
+      filters.dateFrom.getTime() > filters.dateTo.getTime()
+    ) {
+      throw new ValidationError("dateFrom must not be after dateTo", [
+        { path: "dateFrom", message: "dateFrom must be <= dateTo" },
+      ]);
+    }
+
+    if (
+      filters.minPrice !== undefined &&
+      filters.maxPrice !== undefined &&
+      filters.minPrice > filters.maxPrice
+    ) {
+      throw new ValidationError("minPrice must not exceed maxPrice", [
+        { path: "minPrice", message: "minPrice must be <= maxPrice" },
+      ]);
+    }
+
+    const { items, total } = await this.eventRepo.searchUpcoming(
+      this.clock.now(),
+      filters,
+      pagination,
+    );
+    return this.buildPaginatedResponse(items, total, pagination);
   }
 
   async getEventById(id: string): Promise<PublicEvent> {

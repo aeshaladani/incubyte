@@ -56,3 +56,45 @@ export const paginationQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(10),
 });
+
+function parseDateBoundary(raw: string, endOfDay: boolean): Date {
+  const trimmed = raw.trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+    return new Date(`${trimmed}${endOfDay ? "T23:59:59.999Z" : "T00:00:00.000Z"}`);
+  }
+  return new Date(trimmed);
+}
+
+const optionalNonEmptyString = z.preprocess(
+  (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+  z.string().trim().optional(),
+);
+
+const optionalIntPrice = z.preprocess(
+  (value) => (value === "" ? undefined : value),
+  z.coerce.number().int().min(0).optional(),
+);
+
+function createOptionalDateQuerySchema(endOfDay: boolean) {
+  return z.preprocess(
+    (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+    z
+      .string()
+      .refine((val) => !Number.isNaN(Date.parse(val)), "Must be a valid ISO date or datetime")
+      .transform((val) => parseDateBoundary(val, endOfDay))
+      .optional(),
+  );
+}
+
+export const searchEventsQuerySchema = paginationQuerySchema.extend({
+  q: optionalNonEmptyString,
+  venue: optionalNonEmptyString,
+  category: z.preprocess(
+    (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+    categorySchema.optional(),
+  ),
+  dateFrom: createOptionalDateQuerySchema(false),
+  dateTo: createOptionalDateQuerySchema(true),
+  minPrice: optionalIntPrice,
+  maxPrice: optionalIntPrice,
+});

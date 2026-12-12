@@ -4,6 +4,7 @@ import type {
   CreateEventInput,
   EventRecord,
   EventRepository,
+  EventSearchFilters,
   PaginatedEventsResult,
   PaginationParams,
   UpdateEventInput,
@@ -61,13 +62,53 @@ export class InMemoryEventRepository implements EventRepository {
   }
 
   findUpcoming(now: Date, pagination: PaginationParams): Promise<PaginatedEventsResult> {
-    const upcoming = [...this.events.values()]
-      .filter((event) => event.deletedAt === null && event.startsAt.getTime() > now.getTime())
+    return this.searchUpcoming(now, {}, pagination);
+  }
+
+  searchUpcoming(
+    now: Date,
+    filters: EventSearchFilters,
+    pagination: PaginationParams,
+  ): Promise<PaginatedEventsResult> {
+    const qLower = filters.q?.trim().toLowerCase();
+    const venueLower = filters.venue?.trim().toLowerCase();
+
+    const matched = [...this.events.values()]
+      .filter((event) => {
+        if (event.deletedAt !== null) {
+          return false;
+        }
+        if (event.startsAt.getTime() <= now.getTime()) {
+          return false;
+        }
+        if (qLower && !event.name.toLowerCase().includes(qLower)) {
+          return false;
+        }
+        if (venueLower && !event.venue.toLowerCase().includes(venueLower)) {
+          return false;
+        }
+        if (filters.category && event.category !== filters.category) {
+          return false;
+        }
+        if (filters.dateFrom && event.startsAt.getTime() < filters.dateFrom.getTime()) {
+          return false;
+        }
+        if (filters.dateTo && event.startsAt.getTime() > filters.dateTo.getTime()) {
+          return false;
+        }
+        if (filters.minPrice !== undefined && event.priceCents < filters.minPrice) {
+          return false;
+        }
+        if (filters.maxPrice !== undefined && event.priceCents > filters.maxPrice) {
+          return false;
+        }
+        return true;
+      })
       .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
 
-    const total = upcoming.length;
+    const total = matched.length;
     const offset = (pagination.page - 1) * pagination.limit;
-    const items = upcoming.slice(offset, offset + pagination.limit).map((e) => ({ ...e }));
+    const items = matched.slice(offset, offset + pagination.limit).map((e) => ({ ...e }));
 
     return Promise.resolve({ items, total });
   }

@@ -51,6 +51,16 @@ export interface PaginationParams {
   limit: number;
 }
 
+export interface EventSearchFilters {
+  q?: string | undefined;
+  venue?: string | undefined;
+  category?: EventCategory | undefined;
+  dateFrom?: Date | undefined;
+  dateTo?: Date | undefined;
+  minPrice?: number | undefined;
+  maxPrice?: number | undefined;
+}
+
 export interface PaginatedEventsResult {
   items: EventRecord[];
   total: number;
@@ -61,6 +71,11 @@ export interface EventRepository {
   findById(id: string): Promise<EventRecord | null>;
   findByCode(code: string): Promise<EventRecord | null>;
   findUpcoming(now: Date, pagination: PaginationParams): Promise<PaginatedEventsResult>;
+  searchUpcoming(
+    now: Date,
+    filters: EventSearchFilters,
+    pagination: PaginationParams,
+  ): Promise<PaginatedEventsResult>;
   update(id: string, input: UpdateEventInput): Promise<EventRecord | null>;
   softDelete(id: string, deletedAt: Date): Promise<boolean>;
 }
