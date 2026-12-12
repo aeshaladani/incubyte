@@ -41,7 +41,10 @@ export class InMemoryEventRepository implements EventRepository {
 
   findById(id: string): Promise<EventRecord | null> {
     const found = this.events.get(id);
-    if (!found || found.deletedAt !== null) {
+    if (!found) {
+      return Promise.resolve(null);
+    }
+    if (found.deletedAt !== null) {
       return Promise.resolve(null);
     }
     return Promise.resolve({ ...found });
@@ -71,7 +74,10 @@ export class InMemoryEventRepository implements EventRepository {
 
   update(id: string, input: UpdateEventInput): Promise<EventRecord | null> {
     const existing = this.events.get(id);
-    if (!existing || existing.deletedAt !== null) {
+    if (!existing) {
+      return Promise.resolve(null);
+    }
+    if (existing.deletedAt !== null) {
       return Promise.resolve(null);
     }
 
@@ -101,7 +107,10 @@ export class InMemoryEventRepository implements EventRepository {
 
   softDelete(id: string, deletedAt: Date): Promise<boolean> {
     const existing = this.events.get(id);
-    if (!existing || existing.deletedAt !== null) {
+    if (!existing) {
+      return Promise.resolve(false);
+    }
+    if (existing.deletedAt !== null) {
       return Promise.resolve(false);
     }
 

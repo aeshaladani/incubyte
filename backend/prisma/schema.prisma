@@ -12,6 +12,13 @@ enum Role {
   ADMIN
 }
 
+enum EventCategory {
+  CONCERT
+  CONFERENCE
+  SPORTS
+  THEATRE
+}
+
 model User {
   id           String   @id @default(uuid())
   name         String
@@ -19,4 +26,21 @@ model User {
   passwordHash String
   role         Role     @default(USER)
   createdAt    DateTime @default(now()) @db.Timestamptz(3)
+}
+
+model Event {
+  id             String        @id @default(uuid())
+  code           String        @unique
+  name           String
+  venue          String
+  category       EventCategory
+  startsAt       DateTime      @db.Timestamptz(3)
+  priceCents     Int
+  seatsAvailable Int
+  deletedAt      DateTime?     @db.Timestamptz(3)
+  createdAt      DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime      @updatedAt @db.Timestamptz(3)
+
+  @@index([startsAt])
+  @@index([category])
 }
