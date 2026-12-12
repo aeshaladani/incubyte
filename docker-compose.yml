@@ -1,0 +1,51 @@
+# Local PostgreSQL databases for development (port 5432) and integration tests (port 5433).
+#
+# Usage (once Docker is installed and running):
+#   Start both databases in the background:
+#     docker compose up -d
+#   Check container health:
+#     docker compose ps
+#   Stop databases (keeps dev data volume):
+#     docker compose down
+#   Stop and wipe all volumes:
+#     docker compose down -v
+
+services:
+  postgres-dev:
+    image: postgres:16-alpine
+    container_name: event-booking-postgres-dev
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: event_booking_dev
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_dev_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d event_booking_dev"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  postgres-test:
+    image: postgres:16-alpine
+    container_name: event-booking-postgres-test
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: event_booking_test
+    ports:
+      - "5433:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d event_booking_test"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  postgres_dev_data:

@@ -1,0 +1,12 @@
+{
+  "name": "@kata/frontend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Event Ticket Booking System frontend workspace (UI slices start in Slice 9)",
+  "scripts": {
+    "lint": "node -e \"console.log('Frontend lint placeholder until Slice 9')\"",
+    "typecheck": "node -e \"console.log('Frontend typecheck placeholder until Slice 9')\"",
+    "test": "node -e \"console.log('Frontend test placeholder until Slice 9')\"",
+    "build": "node -e \"console.log('Frontend build placeholder until Slice 9')\""
+  }
+}
