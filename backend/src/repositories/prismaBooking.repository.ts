@@ -31,8 +31,9 @@ export class PrismaBookingRepository implements BookingRepository {
    * oversell available seats.
    */
   async bookAtomic(input: AtomicBookInput): Promise<BookingRecord> {
-    return this.prisma.$transaction(async (tx) => {
-      const updatedRows = await tx.$queryRaw<ReservedEventRow[]>`
+    return this.prisma.$transaction(
+      async (tx) => {
+        const updatedRows = await tx.$queryRaw<ReservedEventRow[]>`
         UPDATE "Event"
         SET "seatsAvailable" = "seatsAvailable" - ${input.tickets},
             "updatedAt" = ${input.now}
@@ -43,36 +44,38 @@ export class PrismaBookingRepository implements BookingRepository {
         RETURNING "priceCents"
       `;
 
-      const reserved = updatedRows[0];
-      if (!reserved) {
-        const event = await tx.event.findUnique({
-          where: { id: input.eventId },
-          select: { deletedAt: true, startsAt: true },
+        const reserved = updatedRows[0];
+        if (!reserved) {
+          const event = await tx.event.findUnique({
+            where: { id: input.eventId },
+            select: { deletedAt: true, startsAt: true },
+          });
+
+          if (!event) {
+            throw new NotFoundError("Event not found");
+          }
+          if (event.deletedAt !== null) {
+            throw new NotFoundError("Event not found");
+          }
+          if (event.startsAt.getTime() <= input.now.getTime()) {
+            throw new EventStartedError();
+          }
+          throw new SoldOutError();
+        }
+
+        return tx.booking.create({
+          data: {
+            userId: input.userId,
+            eventId: input.eventId,
+            tickets: input.tickets,
+            totalPriceCents: reserved.priceCents * input.tickets,
+            bookedAt: input.now,
+            status: "CONFIRMED",
+          },
         });
-
-        if (!event) {
-          throw new NotFoundError("Event not found");
-        }
-        if (event.deletedAt !== null) {
-          throw new NotFoundError("Event not found");
-        }
-        if (event.startsAt.getTime() <= input.now.getTime()) {
-          throw new EventStartedError();
-        }
-        throw new SoldOutError();
-      }
-
-      return tx.booking.create({
-        data: {
-          userId: input.userId,
-          eventId: input.eventId,
-          tickets: input.tickets,
-          totalPriceCents: reserved.priceCents * input.tickets,
-          bookedAt: input.now,
-          status: "CONFIRMED",
-        },
-      });
-    });
+      },
+      { maxWait: 25_000, timeout: 25_000 },
+    );
   }
 
   async findByUserIdWithEvent(userId: string): Promise<BookingWithEvent[]> {
@@ -102,56 +105,59 @@ export class PrismaBookingRepository implements BookingRepository {
    * cannot restore seats twice.
    */
   async cancelAtomic(input: CancelBookingInput): Promise<BookingRecord> {
-    return this.prisma.$transaction(async (tx) => {
-      const booking = await tx.booking.findUnique({
-        where: { id: input.bookingId },
-        include: {
-          event: {
-            select: { startsAt: true },
+    return this.prisma.$transaction(
+      async (tx) => {
+        const booking = await tx.booking.findUnique({
+          where: { id: input.bookingId },
+          include: {
+            event: {
+              select: { startsAt: true },
+            },
           },
-        },
-      });
+        });
 
-      if (!booking) {
-        throw new NotFoundError("Booking not found");
-      }
-      if (booking.userId !== input.userId) {
-        throw new ForbiddenError("You can only cancel your own bookings");
-      }
-      if (booking.status !== "CONFIRMED") {
-        throw new AlreadyCancelledError();
-      }
-      if (booking.event.startsAt.getTime() <= input.now.getTime()) {
-        throw new EventStartedError("Cannot cancel a booking after the event has started");
-      }
+        if (!booking) {
+          throw new NotFoundError("Booking not found");
+        }
+        if (booking.userId !== input.userId) {
+          throw new ForbiddenError("You can only cancel your own bookings");
+        }
+        if (booking.status !== "CONFIRMED") {
+          throw new AlreadyCancelledError();
+        }
+        if (booking.event.startsAt.getTime() <= input.now.getTime()) {
+          throw new EventStartedError("Cannot cancel a booking after the event has started");
+        }
 
-      const updated = await tx.booking.updateMany({
-        where: {
-          id: input.bookingId,
-          userId: input.userId,
-          status: "CONFIRMED",
-        },
-        data: {
-          status: "CANCELLED",
-          cancelledAt: input.now,
-        },
-      });
+        const updated = await tx.booking.updateMany({
+          where: {
+            id: input.bookingId,
+            userId: input.userId,
+            status: "CONFIRMED",
+          },
+          data: {
+            status: "CANCELLED",
+            cancelledAt: input.now,
+          },
+        });
 
-      if (updated.count === 0) {
-        throw new AlreadyCancelledError();
-      }
+        if (updated.count === 0) {
+          throw new AlreadyCancelledError();
+        }
 
-      await tx.event.update({
-        where: { id: booking.eventId },
-        data: {
-          seatsAvailable: { increment: booking.tickets },
-          updatedAt: input.now,
-        },
-      });
+        await tx.event.update({
+          where: { id: booking.eventId },
+          data: {
+            seatsAvailable: { increment: booking.tickets },
+            updatedAt: input.now,
+          },
+        });
 
-      return tx.booking.findUniqueOrThrow({
-        where: { id: input.bookingId },
-      });
-    });
+        return tx.booking.findUniqueOrThrow({
+          where: { id: input.bookingId },
+        });
+      },
+      { maxWait: 25_000, timeout: 25_000 },
+    );
   }
 }

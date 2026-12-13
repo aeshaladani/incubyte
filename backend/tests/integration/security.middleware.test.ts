@@ -51,9 +51,18 @@ describe("Security Middleware (helmet, CORS, body limit, auth rate limit)", () =
   it("rate-limits excessive requests to /api/auth routes with 429", async () => {
     const { app } = setup(["http://localhost:5173"], 2);
 
-    const r1 = await request(app).post("/api/auth/login").send({ email: "a@b.com", password: "x" });
-    const r2 = await request(app).post("/api/auth/login").send({ email: "a@b.com", password: "x" });
-    const r3 = await request(app).post("/api/auth/login").send({ email: "a@b.com", password: "x" });
+    const r1 = await request(app)
+      .post("/api/auth/login")
+      .set("X-Forwarded-For", "203.0.113.10")
+      .send({ email: "a@b.com", password: "x" });
+    const r2 = await request(app)
+      .post("/api/auth/login")
+      .set("X-Forwarded-For", "203.0.113.10")
+      .send({ email: "a@b.com", password: "x" });
+    const r3 = await request(app)
+      .post("/api/auth/login")
+      .set("X-Forwarded-For", "203.0.113.10")
+      .send({ email: "a@b.com", password: "x" });
 
     expect(r1.status).toBe(401);
     expect(r2.status).toBe(401);

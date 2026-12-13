@@ -1,8 +1,9 @@
-import { PrismaClient } from "@prisma/client";
+import type { PrismaClient } from "@prisma/client";
 import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../../../src/app.js";
 import { SystemClock } from "../../../src/lib/clock.js";
+import { createPrismaClient } from "../../../src/lib/prisma.js";
 import { BcryptPasswordHasher, JwtTokenService } from "../../../src/lib/security.js";
 import { PrismaBookingRepository } from "../../../src/repositories/prismaBooking.repository.js";
 import { PrismaEventRepository } from "../../../src/repositories/prismaEvent.repository.js";
@@ -22,9 +23,7 @@ describe.skipIf(!testDbUrl)("PostgreSQL Booking Concurrency & Persistence Integr
     if (!testDbUrl) {
       throw new Error("TEST_DATABASE_URL is required for DB integration tests");
     }
-    prisma = new PrismaClient({
-      datasources: { db: { url: testDbUrl } },
-    });
+    prisma = createPrismaClient(testDbUrl);
     await prisma.$connect();
 
     const clock = new SystemClock();
@@ -39,15 +38,15 @@ describe.skipIf(!testDbUrl)("PostgreSQL Booking Concurrency & Persistence Integr
     const bookingService = new BookingService(bookingRepo, clock);
 
     app = createApp({ authService, eventService, bookingService, tokenService });
-  });
+  }, 30_000);
 
   beforeEach(async () => {
     await prisma.$executeRawUnsafe('TRUNCATE TABLE "Booking", "Event", "User" CASCADE');
-  });
+  }, 30_000);
 
   afterAll(async () => {
     await prisma.$disconnect();
-  });
+  }, 30_000);
 
   it("sells exactly 5 tickets across 20 parallel booking requests and rejects the rest with 409", async () => {
     const admin = await prisma.user.create({
@@ -60,18 +59,14 @@ describe.skipIf(!testDbUrl)("PostgreSQL Booking Concurrency & Persistence Integr
     });
     const adminToken = tokenService.sign({ sub: admin.id, role: "ADMIN" });
 
-    const users = await Promise.all(
-      Array.from({ length: 20 }, (_, idx) =>
-        prisma.user.create({
-          data: {
-            name: `User ${String(idx)}`,
-            email: `user-${String(idx)}@example.com`,
-            passwordHash: "hash",
-            role: "USER",
-          },
-        }),
-      ),
-    );
+    const users = await prisma.user.createManyAndReturn({
+      data: Array.from({ length: 20 }, (_, idx) => ({
+        name: `User ${String(idx)}`,
+        email: `user-${String(idx)}@example.com`,
+        passwordHash: "hash",
+        role: "USER" as const,
+      })),
+    });
     const userTokens = users.map((u) => tokenService.sign({ sub: u.id, role: "USER" }));
 
     const createEventRes = await request(app)
@@ -111,7 +106,7 @@ describe.skipIf(!testDbUrl)("PostgreSQL Booking Concurrency & Persistence Integr
       where: { eventId, status: "CONFIRMED" },
     });
     expect(dbBookingCount).toBe(5);
-  });
+  }, 60_000);
 
   it("maps PostgreSQL unique violation on duplicate event code to 409 and keeps bookings after soft delete", async () => {
     const admin = await prisma.user.create({
@@ -175,7 +170,7 @@ describe.skipIf(!testDbUrl)("PostgreSQL Booking Concurrency & Persistence Integr
 
     const bookingCount = await prisma.booking.count({ where: { eventId } });
     expect(bookingCount).toBe(1);
-  });
+  }, 30_000);
 
   it("cancels booking atomically under concurrent cancel requests and restores seats once", async () => {
     const admin = await prisma.user.create({
@@ -231,5 +226,5 @@ describe.skipIf(!testDbUrl)("PostgreSQL Booking Concurrency & Persistence Integr
 
     const dbEvent = await prisma.event.findUniqueOrThrow({ where: { id: eventId } });
     expect(dbEvent.seatsAvailable).toBe(10);
-  });
+  }, 30_000);
 });

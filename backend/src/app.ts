@@ -39,6 +39,8 @@ const DEFAULT_AUTH_RATE_LIMIT: AuthRateLimitOptions = {
  */
 export function createApp(deps: AppDependencies = {}): Express {
   const app = express();
+  // Trust the first reverse-proxy hop (Render/Fly) so express-rate-limit safely reads X-Forwarded-For.
+  app.set("trust proxy", 1);
   const allowedOrigins = new Set(deps.corsOrigins ?? DEFAULT_CORS_ORIGINS);
   const rateLimitConfig = deps.authRateLimit ?? DEFAULT_AUTH_RATE_LIMIT;
 
