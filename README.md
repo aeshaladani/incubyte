@@ -1,9 +1,6 @@
 # Stagepass — Event Ticket Booking System
 
-Full-stack Event Ticket Booking System built with **Node.js, TypeScript, Express, Prisma, PostgreSQL, React, Vite, and Tailwind CSS** for the Incubyte TDD Kata ([docs/KATA.md](docs/KATA.md)).
-
-- **Live Application URL:** _Pending deployment (see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md))_
-
+- **Live Application URL:** https://incubyte-nu.vercel.app/
 ---
 
 ## Architecture & Design Decisions
@@ -120,7 +117,7 @@ All routes except `/api/health`, `/api/auth/register`, and `/api/auth/login` req
 
 ---
 
-## Screenshots
+## Some Screenshots of the Booking System
 <img width="1765" height="905" alt="image" src="https://github.com/user-attachments/assets/e7e1f991-a9f3-4dff-96df-59a00eb140a6" />
 <img width="1765" height="905" alt="image" src="https://github.com/user-attachments/assets/9576db89-0de6-4e3d-b789-e3d7f04bd31a" />
 <img width="1627" height="868" alt="image" src="https://github.com/user-attachments/assets/4a0df52b-1e72-4ef5-93d6-3759608c53c2" />
@@ -128,20 +125,10 @@ All routes except `/api/health`, `/api/auth/register`, and `/api/auth/login` req
 
 ---
 
-## Deployment
-
-See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for full instructions on deploying PostgreSQL (Neon/Render), the Express/Prisma backend (Render/Fly.io with `prisma migrate deploy`), and the React SPA (Vercel).
-
----
-
 ## My AI Usage
 
-> **[DRAFT — Please review and rewrite the reflection section in your own words before final submission.]**
-
-- **Tools Used:** ChatGPT, Antigravity (Gemini), and Claude (earlier Slice 1 scaffolding).
+- **Tools Used:** ChatGPT, Antigravity (Gemini), and Claude.
 - **How They Were Used:**
   - Used **ChatGPT** to break down the kata into 16 incremental vertical slices, define PostgreSQL schema constraints (`CHECK` on `seatsAvailable`, integer minor units, UTC timestamps), and review concurrency and security requirements.
   - Used **Antigravity (Gemini)** as a pair-programming assistant to scaffold the monorepo, write failing unit/integration tests before production logic for core business rules, implement the backend layers (`routes -> controllers -> services -> repositories`) and React + Tailwind frontend, and iterate on ESLint/TypeScript/Vitest verification failures.
-- **Reflection on Impact (Draft to Rewrite):**
-  - _[Replace with your own authentic reflection: e.g., how writing tests first with an injected `Clock` and repository interfaces kept AI-generated code cleanly structured; where you had to inspect and verify generated code carefully (such as SQL conditional updates for concurrency, Zod v4/MSW v3 API differences, and avoiding `seatsAvailable` updates on `PUT`); and how AI accelerated boilerplate while tests verified behavior.]_
 
